@@ -112,7 +112,7 @@ export function HBars({ rows, a, b, unit, max: maxIn }: { rows: { label: ReactNo
                 {r.a > 0 && <span className="h-full rounded-l-[4px] last:rounded-r-[4px]" style={{ width: `${(r.a / total) * 100}%`, background: 'var(--series-1)' }} />}
                 {(r.b || 0) > 0 && <span className="h-full rounded-r-[4px] first:rounded-l-[4px]" style={{ width: `${((r.b || 0) / total) * 100}%`, background: 'var(--series-2)' }} />}
               </span>
-              <span className="tabular-nums text-ink-2">{total}{r.note ? <span className="ml-1 text-ink-3">{r.note}</span> : null}</span>
+              <span className="tabular-nums text-ink-2">{r.note ? r.a : total}{r.note ? <span className="ml-1 text-ink-3">{r.note}</span> : null}</span>
             </li>
           );
         })}

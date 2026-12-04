@@ -7,7 +7,7 @@ export interface Person {
 }
 export interface Insights {
   generated: string; weeks: string[]; since: string;
-  commits: { total: number; ai: number; repos: number; byWeek: { week: string; total: number; ai: number }[]; byRepo: { repo: string; total: number; ai: number }[] };
+  commits: { total: number; ai: number; repos: number; aiSignals?: { marker: number; agentPr: number }; byWeek: { week: string; total: number; ai: number }[]; byRepo: { repo: string; total: number; ai: number }[] };
   prs: { available: boolean; total: number; merged: number; open: number; agent: number; agentMerged: number;
     byWeek: { week: string; total: number; agent: number; merged: number }[]; byRepo: { repo: string; total: number; agent: number; merged: number }[] };
   agents: { source: 'local' | 'shared'; sharedBy: string[]; total: number; thisWeek: number; byWeek: { week: string; runs: number }[]; byAgent: { agent: string; runs: number }[]; minutesPerRun: number };
@@ -37,11 +37,15 @@ export const isAgentic = (p: Person) => p.ai > 0 || p.agentPrs > 0 || p.agentRun
 export const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
 
 /** The change from the week before the last full week to the last full week. */
-export function lastChange(values: number[]) {
+/** The last full week against the one before it (the current week is still partial), with both weeks named. */
+export function lastChange(values: number[], weeks: string[]) {
   const n = values.length;
-  if (n < 3) return null;
-  return values[n - 2] - values[n - 3];
+  if (n < 3 || weeks.length !== n) return null;
+  return { delta: values[n - 2] - values[n - 3], week: weeks[n - 2], prev: weeks[n - 3] };
 }
+
+/** Fewer sharers than this and a team-wide figure is one person's: show it as theirs. */
+export const MIN_SHARERS = 5;
 
 const median = (xs: number[]) => {
   if (!xs.length) return null;

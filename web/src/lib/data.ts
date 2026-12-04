@@ -260,8 +260,9 @@ export function usePoll<T>(path: string, ms: number) {
   useEffect(() => {
     let live = true;
     let id: ReturnType<typeof setInterval> | undefined;
-    // A file the hub does not publish (live runs exist only on the laptop) answers 404: stop asking.
-    const tick = () => getJson<T>(path, true).then((d) => live && setData(d)).catch((e) => { if (/: 404$/.test(String(e.message))) clearInterval(id); });
+    // A file the hub does not publish (live runs exist only on the laptop) answers 404, or index.html on a host that
+    // falls back to it: stop asking. A network error is retried.
+    const tick = () => getJson<T>(path, true).then((d) => live && setData(d)).catch((e) => { if (/: 404$/.test(String(e.message)) || e instanceof SyntaxError) clearInterval(id); });
     tick();
     id = setInterval(() => { if (!document.hidden) tick(); }, ms);
     return () => { live = false; clearInterval(id); };

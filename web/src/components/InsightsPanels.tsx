@@ -1,13 +1,15 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { PHASES, PHASE_TITLE, type Spec } from '../lib/data';
-import { gateSpeed, isAgentic, lastChange, loopActivity, NEWS_KIND, pct, topPeople, usage, type Insights, type NewsItem, type Person } from '../lib/insights';
+import { gateSpeed, isAgentic, lastChange, loopActivity, MIN_SHARERS, NEWS_KIND, pct, topPeople, usage, type Insights, type NewsItem, type Person } from '../lib/insights';
 import { HBars, Legend, Sparkline, WeeklyStacked } from './Charts';
 import { cx, Panel, Pill } from './ui';
 
 const recent = (d: string | null, n: number) => !!d && Date.parse(d) >= Date.now() - n * 86400000;
 
-function Tile({ label, value, sub, spark, sparkLabels, change }: { label: string; value: ReactNode; sub?: ReactNode; spark?: number[]; sparkLabels?: string[]; change?: number | null }) {
+const wk = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+
+function Tile({ label, value, sub, spark, sparkLabels, change }: { label: string; value: ReactNode; sub?: ReactNode; spark?: number[]; sparkLabels?: string[]; change?: ReturnType<typeof lastChange> }) {
   return (
     <div className="flex min-w-0 flex-col justify-between rounded-lg border border-line bg-paper px-4 py-3">
       <div className="text-xs text-ink-3">{label}</div>
@@ -18,7 +20,7 @@ function Tile({ label, value, sub, spark, sparkLabels, change }: { label: string
         </div>
         {spark && spark.some((v) => v > 0) && <Sparkline values={spark} labels={sparkLabels} label={label} />}
       </div>
-      {change != null && <div className="mt-1 text-[11px] text-ink-3">{change > 0 ? `▲ ${change}` : change < 0 ? `▼ ${-change}` : 'no change'} on the week before</div>}
+      {change && <div className="mt-1 text-[11px] text-ink-3">{change.delta > 0 ? `▲ ${change.delta}` : change.delta < 0 ? `▼ ${-change.delta}` : 'no change'} week of {wk(change.week)} against {wk(change.prev)}</div>}
     </div>
   );
 }
@@ -32,17 +34,18 @@ export function StatTiles({ ins, specs }: { ins: Insights; specs: Spec[] }) {
   const merged = ins.prs.byWeek.map((w) => w.merged);
   const runs = ins.agents.byWeek.map((w) => w.runs);
   const active = weeks.map((_, i) => ins.people.filter((p) => p.weeks[i] > 0).length);
+  const teamRuns = ins.agents.source === 'shared' && ins.agents.sharedBy.length >= MIN_SHARERS;
   const crit = specs.reduce((a, s) => [a[0] + s.criteria_passing, a[1] + s.criteria], [0, 0]);
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-      <Tile label="Work in flight" value={flight} sub={`${specs.length} work items · loop events per week`} spark={activity} sparkLabels={weeks} change={lastChange(activity)} />
-      <Tile label="AI-assisted commits" value={`${pct(ins.commits.ai, ins.commits.total)}%`} sub={`${ins.commits.ai} of ${ins.commits.total} in ${ins.commits.repos} repos`} spark={aiWeek} sparkLabels={weeks} change={lastChange(aiWeek)} />
+      <Tile label="Work in flight" value={flight} sub={`${specs.length} work items · chart: loop events per week`} spark={activity} sparkLabels={weeks} />
+      <Tile label="AI-assisted commits" value={`${pct(ins.commits.ai, ins.commits.total)}%`} sub={`${ins.commits.ai} of ${ins.commits.total} in ${ins.commits.repos} repos`} spark={aiWeek} sparkLabels={weeks} change={lastChange(aiWeek, weeks)} />
       {ins.prs.available
-        ? <Tile label="Pull requests merged" value={ins.prs.merged} sub={`${ins.prs.agentMerged} by agents · ${ins.prs.open} open`} spark={merged} sparkLabels={weeks} change={lastChange(merged)} />
+        ? <Tile label="Pull requests merged" value={ins.prs.merged} sub={`${ins.prs.agentMerged} by agents · ${ins.prs.open} open`} spark={merged} sparkLabels={weeks} change={lastChange(merged, weeks)} />
         : <Tile label="Pull requests" value="–" sub="sign in to gh on the machine that syncs" />}
-      <Tile label="Agent runs this week" value={ins.agents.thisWeek} sub={`${ins.agents.total} in ${weeks.length - 1} weeks · ${ins.agents.source === 'shared' ? `shared by ${ins.agents.sharedBy.length}` : 'this laptop'}`} spark={runs} sparkLabels={weeks} change={lastChange(runs)} />
+      <Tile label={teamRuns ? 'Agent runs last week' : `Agent runs, ${ins.agents.source === 'shared' ? `shared by ${ins.agents.sharedBy.length}` : 'this laptop'}`} value={runs[runs.length - 2] ?? 0} sub={`${ins.agents.total} in ${weeks.length - 1} weeks${teamRuns ? ` · shared by ${ins.agents.sharedBy.length}` : ' · not a team figure yet'}`} spark={runs} sparkLabels={weeks} change={lastChange(runs, weeks)} />
       <Tile label="Acceptance criteria passing" value={`${pct(crit[0], crit[1])}%`} sub={`${crit[0]} of ${crit[1]} across all work`} />
-      <Tile label="Active contributors" value={active[active.length - 1] || active[active.length - 2] || 0} sub={`${ins.people.filter(isAgentic).length} use AI · ${ins.people.length} in ${weeks.length - 1} weeks`} spark={active} sparkLabels={weeks} change={lastChange(active)} />
+      <Tile label="Active contributors" value={active[active.length - 1] || active[active.length - 2] || 0} sub={`${ins.people.filter(isAgentic).length} use AI · ${ins.people.length} in ${weeks.length - 1} weeks`} spark={active} sparkLabels={weeks} change={lastChange(active, weeks)} />
     </div>
   );
 }
@@ -90,7 +93,7 @@ export function AiChart({ ins }: { ins: Insights }) {
       </span>
     )}>
       <WeeklyStacked rows={rows} a={kind === 'commits' ? 'AI-assisted' : 'By agents'} b={kind === 'commits' ? 'Other commits' : 'Other pull requests'} unit={kind === 'commits' ? 'commits' : 'pull requests'} />
-      <p className="mt-2 text-[11px] text-ink-3">AI-assisted: the commit says <code>Co-Authored-By: Claude</code> or "Generated with Claude Code"; an agent pull request says so in its description or comes from an <code>agent/</code> or task branch. A lower bound: work without the line counts as other.</p>
+      <p className="mt-2 text-[11px] text-ink-3">AI-assisted: the commit says <code>Co-Authored-By: Claude</code> or "Generated with Claude Code"; an agent pull request says so in its description or comes from an <code>agent/</code> or task branch. also a commit with an <code>AI-Assisted: yes</code> trailer, or one an agent pull request brought in{ins.commits.aiSignals ? ` (${ins.commits.aiSignals.marker} by a line in the message, ${ins.commits.aiSignals.agentPr} through agent pull requests)` : ''}. A lower bound: weeks before a team adds the trailer count only the commits that kept a line.</p>
     </Panel>
   );
 }
@@ -103,7 +106,7 @@ export function AgentsChart({ ins }: { ins: Insights }) {
         <HBars rows={ins.agents.byAgent.slice(0, 8).map((a) => ({ key: a.agent, label: <span className="font-mono">{a.agent}</span>, a: a.runs }))} a="Runs" unit="runs" />
       ) : <p className="text-sm text-ink-3">No agent runs recorded yet.</p>}
       <p className="mt-3 text-[11px] text-ink-3">
-        {ins.agents.total} runs in {ins.weeks.length - 1} weeks, about {hours} hours of engineering time (assumption: {ins.agents.minutesPerRun} minutes saved per run).{' '}
+        {ins.agents.total} runs in {ins.weeks.length - 1} weeks{ins.agents.source === 'shared' && ins.agents.sharedBy.length >= MIN_SHARERS ? `, about ${hours} hours of engineering time (assumption: ${ins.agents.minutesPerRun} minutes saved per run)` : ''}.{' '}
         {ins.agents.source === 'shared' ? `Counts shared by ${ins.agents.sharedBy.join(', ')}.` : 'This laptop only: run tools/share_usage.py --push to add yours to the team numbers.'}
       </p>
     </Panel>

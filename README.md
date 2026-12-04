@@ -13,6 +13,19 @@ titles starting by kind (Visual mode, diagrams inside sections), the Floorplan c
 per work item (System), and `usage/agent-runs/` for shared agent counts (Home). A workspace adopting the hub, or work
 written before these rules, runs `python3 tools/hub_check.py` and `/hub-review all` there to come in line.
 
+## Numbers that add up (5.21.0)
+
+- Adoption by repo group prints the repos a work item touched ("3 of 8"), not the group size twice.
+- Each trend line names its weeks: the last full week against the one before ("week of 23 Nov against 16 Nov").
+  "Work in flight" no longer shows a change taken from a different measure (loop events).
+- Agent runs: below 5 people sharing their counts (`MIN_SHARERS`), the tile says whose numbers they are and the
+  hours-saved estimate is left out; the tile shows the last full week, not the partial current one.
+- The AI-assisted note names every signal (marker line, `AI-Assisted: yes` trailer, agent pull requests) and the
+  split from `commits.aiSignals`.
+- Polling stops when a file is missing on a host that answers index.html for it, not only on a 404.
+- Severity counts in `loop.json` are expected to be open findings only, so a row adds up to its Open column
+  (the workspace's `spec.py` produces them that way).
+
 ## AI-assisted without a tool name in the commit (5.20.0)
 
 - A commit counts as AI-assisted when its message has an `AI-Assisted: yes` trailer (besides `Co-Authored-By: Claude`
