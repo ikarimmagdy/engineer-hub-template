@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { PHASES, PHASE_TITLE, type Spec } from '../lib/data';
-import { gateSpeed, isAgentic, lastChange, loopActivity, MIN_SHARERS, NEWS_KIND, pct, topPeople, usage, type Insights, type NewsItem, type Person } from '../lib/insights';
+import { fmtHours, gateSpeed, isAgentic, lastChange, loopActivity, MIN_SHARERS, NEWS_KIND, pct, topPeople, usage, usesWorkspace, type Insights, type NewsItem, type Person } from '../lib/insights';
 import { HBars, Legend, Sparkline, WeeklyStacked } from './Charts';
 import { cx, Panel, Pill } from './ui';
 
@@ -45,7 +45,7 @@ export function StatTiles({ ins, specs }: { ins: Insights; specs: Spec[] }) {
         : <Tile label="Pull requests" value="–" sub="sign in to gh on the machine that syncs" />}
       <Tile label={teamRuns ? 'Agent runs last week' : `Agent runs, ${ins.agents.source === 'shared' ? `shared by ${ins.agents.sharedBy.length}` : 'this laptop'}`} value={runs[runs.length - 2] ?? 0} sub={`${ins.agents.total} in ${weeks.length - 1} weeks${teamRuns ? ` · shared by ${ins.agents.sharedBy.length}` : ' · not a team figure yet'}`} spark={runs} sparkLabels={weeks} change={lastChange(runs, weeks)} />
       <Tile label="Acceptance criteria passing" value={`${pct(crit[0], crit[1])}%`} sub={`${crit[0]} of ${crit[1]} across all work`} />
-      <Tile label="Active contributors" value={active[active.length - 1] || active[active.length - 2] || 0} sub={`${ins.people.filter(isAgentic).length} use AI · ${ins.people.length} in ${weeks.length - 1} weeks`} spark={active} sparkLabels={weeks} change={lastChange(active, weeks)} />
+      <Tile label="Active contributors" value={active[active.length - 1] || active[active.length - 2] || 0} sub={`${ins.people.filter(isAgentic).length} use AI · ${ins.people.filter(usesWorkspace).length} in the workspace · ${ins.people.length} in ${weeks.length - 1} weeks`} spark={active} sparkLabels={weeks} change={lastChange(active, weeks)} />
     </div>
   );
 }
@@ -146,6 +146,55 @@ export function AdoptionChart({ ins }: { ins: Insights }) {
   );
 }
 
+/** A person's GitHub profile picture, or their initials when there is none or it does not load. */
+export function Avatar({ p, size = 28 }: { p: Person; size?: number }) {
+  const [bad, setBad] = useState(false);
+  const box = { width: size, height: size };
+  return p.avatar && !bad
+    ? <img src={`${p.avatar}${p.avatar.includes('?') ? '&' : '?'}s=${size * 2}`} alt="" loading="lazy" onError={() => setBad(true)} className="shrink-0 rounded-full bg-sunk object-cover" style={box} />
+    : <span aria-hidden className="flex shrink-0 items-center justify-center rounded-full bg-sunk font-semibold text-ink-2" style={{ ...box, fontSize: Math.round(size * 0.38) }}>{initials(p.name)}</span>;
+}
+
+/** What happens to pull requests: merged or closed, reviewed or not, how fast; for everyone and per team (repo group). */
+export function AcceptancePanel({ ins }: { ins: Insights }) {
+  const a = ins.acceptance;
+  if (!a) return null;
+  const kpi: [string, string, string][] = [
+    [a.mergeRate == null ? '–' : `${a.mergeRate}%`, 'merged', `${a.merged} merged, ${a.closedUnmerged} closed without merging`],
+    [a.reviewedShare == null ? '–' : `${a.reviewedShare}%`, 'reviewed', 'merged pull requests a colleague reviewed'],
+    [fmtHours(a.hoursToFirstReview), 'to first review', 'median, from opening'],
+    [fmtHours(a.hoursToMerge), 'to merge', 'median, from opening'],
+    [String(a.reviews), 'reviews', `${a.approvals} approvals`],
+  ];
+  return (
+    <Panel title="Code acceptance" action={<Link to="/people?sort=reviews" className="text-xs underline">Reviewers</Link>}>
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+        {kpi.map(([v, l, n]) => <div key={l}><dd className="text-xl font-semibold tabular-nums">{v}</dd><dt className="text-xs text-ink-2">{l}</dt><dd className="text-[11px] text-ink-3">{n}</dd></div>)}
+      </dl>
+      <div className="mt-4 overflow-x-auto">
+        <table className="w-full min-w-[560px] text-sm">
+          <thead className="text-left text-xs text-ink-2"><tr>{['Team (repo group)', 'Merged', 'Closed', 'Open', 'Merge rate', 'Reviewed', 'First review', 'To merge'].map((h, i) => <th key={h} scope="col" className={cx('px-2 py-1.5 font-semibold', i > 0 && 'text-right')}>{h}</th>)}</tr></thead>
+          <tbody className="divide-y divide-line">
+            {a.byGroup.map((g) => (
+              <tr key={g.group}>
+                <td className="px-2 py-1.5">{g.group}</td>
+                <td className="px-2 py-1.5 text-right tabular-nums">{g.merged}</td>
+                <td className="px-2 py-1.5 text-right tabular-nums text-ink-2">{g.closedUnmerged}</td>
+                <td className="px-2 py-1.5 text-right tabular-nums text-ink-2">{g.open}</td>
+                <td className="px-2 py-1.5 text-right tabular-nums">{g.mergeRate == null ? '–' : `${g.mergeRate}%`}</td>
+                <td className="px-2 py-1.5 text-right tabular-nums">{g.reviewedShare == null ? '–' : `${g.reviewedShare}%`}</td>
+                <td className="px-2 py-1.5 text-right tabular-nums">{fmtHours(g.hoursToFirstReview)}</td>
+                <td className="px-2 py-1.5 text-right tabular-nums">{fmtHours(g.hoursToMerge)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-3 text-[11px] text-ink-3">Pull requests opened in the last {ins.weeks.length - 1} weeks in every repo of the workspace, from GitHub. Reviews by bots and by the author are left out.</p>
+    </Panel>
+  );
+}
+
 export const initials = (n: string) => n.split(/[\s_-]+/).filter(Boolean).slice(0, 2).map((x) => x[0]!.toUpperCase()).join('');
 const shortDate = (d: string | null) => (d ? new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '–');
 
@@ -154,7 +203,7 @@ export function PersonCard({ p, rank, weeks }: { p: Person; rank?: number; weeks
   return (
     <div className="flex min-w-0 flex-col rounded-lg border border-line bg-paper p-3">
       <div className="flex items-center gap-2.5">
-        <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-sunk text-sm font-semibold text-ink-2">{initials(p.name)}</span>
+        <Avatar p={p} size={36} />
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-medium" title={p.name}>{rank ? <span className="mr-1 tabular-nums text-ink-3">{rank}.</span> : null}{p.name}</div>
           <div className="flex flex-wrap items-center gap-x-1.5 text-[11px] text-ink-3">active {shortDate(p.last)}{recent(p.firstAi, 30) && <span className="whitespace-nowrap rounded-full border border-ok px-1.5 text-ok">new to AI</span>}</div>
@@ -165,6 +214,12 @@ export function PersonCard({ p, rank, weeks }: { p: Person; rank?: number; weeks
         <div><dd className="text-base font-semibold tabular-nums text-ink">{p.ai}</dd><dt>AI-assisted</dt></div>
         <div><dd className="text-base font-semibold tabular-nums text-ink">{p.agentPrs}<span className="text-xs font-normal text-ink-3">/{p.prs}</span></dd><dt>agent PRs</dt></div>
         <div><dd className="text-base font-semibold tabular-nums text-ink">{p.agentRuns || '–'}</dd><dt>agent runs</dt></div>
+      </dl>
+      <dl className="mt-2 grid grid-cols-4 gap-2 text-center text-[11px] text-ink-3">
+        <div><dd className="text-sm font-semibold tabular-nums text-ink">{p.acceptance?.mergeRate == null ? '–' : `${p.acceptance.mergeRate}%`}</dd><dt>merged</dt></div>
+        <div><dd className="text-sm font-semibold tabular-nums text-ink">{fmtHours(p.acceptance?.hoursToMerge)}</dd><dt>to merge</dt></div>
+        <div><dd className="text-sm font-semibold tabular-nums text-ink">{p.reviews || 0}</dd><dt>reviews</dt></div>
+        <div><dd className="text-sm font-semibold tabular-nums text-ink">{p.workspace || '–'}</dd><dt>workspace</dt></div>
       </dl>
       {p.weeks.some((w) => w > 0) && (
         <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-ink-3"><span>per week</span><Sparkline values={p.weeks} labels={weeks} label={`${p.name}: activity per week`} /></div>
@@ -195,7 +250,7 @@ export function TopPeople({ ins, n = 10 }: { ins: Insights; n?: number }) {
           <li key={p.name}>
             <Link to={`/people?q=${encodeURIComponent(p.name)}`} className="grid grid-cols-[18px_28px_minmax(0,8.5rem)_minmax(0,1fr)_auto] items-center gap-2 text-xs hover:underline">
               <span className="text-right tabular-nums text-ink-3">{i + 1}</span>
-              <span aria-hidden className="flex size-7 items-center justify-center rounded-full bg-sunk text-[11px] font-semibold text-ink-2">{initials(p.name)}</span>
+              <Avatar p={p} size={28} />
               <span className="truncate font-medium text-ink" title={p.name}>{p.name}{recent(p.firstAi, 30) && <span className="ml-1 text-ok">★</span>}</span>
               <span className="flex h-2.5 items-center gap-[2px]" style={{ width: `${Math.max(3, (usage(p) / max) * 100)}%` }} title={`${p.ai} AI-assisted commits, ${p.agentPrs} agent pull requests`}>
                 {p.ai > 0 && <span className="h-full rounded-l-[4px] last:rounded-r-[4px]" style={{ width: `${(p.ai / usage(p)) * 100}%`, background: 'var(--series-1)' }} />}
@@ -220,7 +275,8 @@ export function digestText(ins: Insights, specs: Spec[], brand: string) {
     `• ${pct(ins.commits.ai, ins.commits.total)}% of ${ins.commits.total} commits AI-assisted (last ${ins.weeks.length - 1} weeks, ${ins.commits.repos} repos)`,
     ...(ins.prs.available ? [`• ${ins.prs.merged} pull requests merged, ${ins.prs.agentMerged} of them by agents; ${ins.prs.open} open`] : []),
     `• ${ins.agents.thisWeek} agent runs this week, ${ins.agents.total} in ${ins.weeks.length - 1} weeks`,
-    `• ${ins.people.filter(isAgentic).length} people using agents`,
+    `• ${ins.people.filter(isAgentic).length} people using AI, ${ins.people.filter(usesWorkspace).length} in the agentic workspace`,
+    ...(ins.acceptance ? [`• Code acceptance: ${ins.acceptance.mergeRate ?? '–'}% of closed pull requests merged, ${ins.acceptance.reviewedShare ?? '–'}% reviewed, first review in ${fmtHours(ins.acceptance.hoursToFirstReview)}, merged in ${fmtHours(ins.acceptance.hoursToMerge)} (medians)`] : []),
     '', '*Highlights*', ...ins.events.filter((e) => !NEWS_KIND[e.kind]?.routine).slice(0, 6).map((e) => `• ${e.text}`),
   ];
   return lines.join('\n');

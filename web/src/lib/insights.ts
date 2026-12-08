@@ -4,6 +4,13 @@ import { getJson, useAsync, type Spec } from './data';
 export interface Person {
   name: string; commits: number; ai: number; prs: number; agentPrs: number; repos: string[]; last: string | null; firstAi: string | null;
   started: string[]; weeks: number[]; achievements: string[]; agentRuns: number;
+  /** GitHub profile picture; commits to the engineering workspace; reviews given on others' pull requests. */
+  avatar?: string | null; workspace?: number; reviews?: number; approvals?: number;
+  acceptance?: { merged: number; closedUnmerged: number; mergeRate: number | null; hoursToMerge: number | null } | null;
+}
+export interface Acceptance {
+  merged: number; closedUnmerged: number; open: number; mergeRate: number | null; reviewedShare: number | null;
+  hoursToFirstReview: number | null; hoursToMerge: number | null;
 }
 export interface Insights {
   generated: string; weeks: string[]; since: string;
@@ -11,6 +18,7 @@ export interface Insights {
   prs: { available: boolean; total: number; merged: number; open: number; agent: number; agentMerged: number;
     byWeek: { week: string; total: number; agent: number; merged: number }[]; byRepo: { repo: string; total: number; agent: number; merged: number }[] };
   agents: { source: 'local' | 'shared'; sharedBy: string[]; total: number; thisWeek: number; byWeek: { week: string; runs: number }[]; byAgent: { agent: string; runs: number }[]; minutesPerRun: number };
+  acceptance?: (Acceptance & { reviews: number; approvals: number; byGroup: (Acceptance & { group: string })[] }) | null;
   people: Person[];
   adoption: { group: string; repos: number; touched: number; names: string[] }[];
   events: NewsItem[];
@@ -34,6 +42,10 @@ export function useInsights() {
 }
 
 export const isAgentic = (p: Person) => p.ai > 0 || p.agentPrs > 0 || p.agentRuns > 0;
+/** Works in the agentic engineering workspace: commits to it, started a work item, or merged an agent pull request. */
+export const usesWorkspace = (p: Person) => (p.workspace || 0) > 0 || p.started.length > 0 || p.agentPrs > 0;
+/** A duration in hours, read at a glance. */
+export const fmtHours = (h: number | null | undefined) => (h == null ? '–' : h < 1 ? `${Math.round(h * 60)} min` : h < 48 ? `${Math.round(h)} h` : `${Math.round(h / 24)} d`);
 export const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
 
 /** The change from the week before the last full week to the last full week. */

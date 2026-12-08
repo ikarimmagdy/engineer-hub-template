@@ -5,7 +5,7 @@ import { attention, taskTotal, type AttentionKind } from '../lib/attention';
 import { LatestRelease } from './Releases';
 import { Empty, fmtDate, fmtDateTime, KeyLink, Meter, Panel, Pill, type Tone } from '../components/ui';
 import { useWorkFilter, WorkFilterBar } from '../components/WorkFilter';
-import { AdoptionChart, AgentsChart, AiChart, LoopChart, NewsList, ReposChart, StatTiles, TopPeople } from '../components/InsightsPanels';
+import { AcceptancePanel, AdoptionChart, AgentsChart, AiChart, LoopChart, NewsList, ReposChart, StatTiles, TopPeople } from '../components/InsightsPanels';
 import { useInsights } from '../lib/insights';
 import { useLoopApi, useRuns, type AgentRun } from '../lib/loop';
 
@@ -60,6 +60,7 @@ export function Home() {
           <LoopChart specs={hub.loop.specs} />
           <ReposChart ins={ins.data} />
         </div>
+        <AcceptancePanel ins={ins.data} />
       </>}
 
       <LatestRelease />

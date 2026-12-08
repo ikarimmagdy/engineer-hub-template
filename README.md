@@ -13,6 +13,20 @@ titles starting by kind (Visual mode, diagrams inside sections), the Floorplan c
 per work item (System), and `usage/agent-runs/` for shared agent counts (Home). A workspace adopting the hub, or work
 written before these rules, runs `python3 tools/hub_check.py` and `/hub-review all` there to come in line.
 
+## Code acceptance, workspace adoption, photos (5.22.0)
+
+- `sync_insights.py` reads each pull request's reviews from GitHub: merge rate (merged against closed without
+  merging), share of merged pull requests a colleague reviewed, median time to first review and to merge, reviews and
+  approvals given. Overall in `insights.json` `acceptance`, per repo group in `acceptance.byGroup`, per person in
+  `people[].acceptance`, `reviews`, `approvals`. Reviews by the author and by bots (including security scanners) are
+  left out.
+- Agentic workspace adoption: `people[].workspace` counts commits to the workspace repo; a person "works in the
+  workspace" with workspace commits, a started work item or an agent pull request. People filter "In the workspace".
+- One GitHub account is one person: commit spellings that share a GitHub login are merged. `people[].avatar` is the
+  GitHub profile picture, shown on the leaderboard, People and person cards (initials when there is none). Logins and
+  emails still never reach `insights.json`.
+- Home and the weekly digest gain a Code acceptance panel (overall and per team).
+
 ## Numbers that add up (5.21.0)
 
 - Adoption by repo group prints the repos a work item touched ("3 of 8"), not the group size twice.

@@ -13,7 +13,7 @@ Writes content/data/insights.json from:
   - agent runs: .claude/state/agent-runs.jsonl of this laptop, plus the shared daily counts in brand.json "usageDir"
     when the workspace has them (tools/share_usage.py writes them; counts only, never prompts);
   - status.json history of every work item (achievements, inspiration events).
-People appear by name only: no email address or login leaves this script. Standard library only.
+People appear by name and GitHub profile picture: no email address or login leaves this script. Standard library only.
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ AI_MARK = re.compile(r"co-authored-by:\s*claude|generated with \[?claude code|^a
 AGENT_BRANCH = re.compile(r"^agent/|^[A-Z][A-Z0-9]*(?:-[A-Z][A-Z0-9]*)?-\d+/T\d+", re.I)
 KEY = re.compile(r"^[A-Z][A-Z0-9]*(?:-[A-Z][A-Z0-9]*)?-\d+$")
 SEP = "\x1f"
-BOT = re.compile(r"bot\b|\[bot\]|dependabot|^app/|gitops-app|github-actions|renovate", re.I)
+BOT = re.compile(r"bot\b|\[bot\]|dependabot|^app/|gitops-app|github-actions|renovate|corgea|copilot|coderabbit|sonar|snyk", re.I)
 norm = lambda n: re.sub(r"[^a-z]", "", n.lower())  # noqa: E731  "Davor Stefanovski" and "DavorStefanovski" are one person
 # rough, stated on the page as an assumption: what an agent run saves an engineer on average
 MINUTES_PER_RUN = 15
@@ -84,7 +84,7 @@ def commits(path: Path, since: str) -> list[dict]:
 
 HISTORY = """query($owner:String!,$name:String!,$since:GitTimestamp!,$after:String){repository(owner:$owner,name:$name){
 defaultBranchRef{target{... on Commit{history(since:$since,first:100,after:$after){pageInfo{hasNextPage endCursor}
-nodes{oid message authoredDate parents{totalCount} author{name email}}}}}}}}"""
+nodes{oid message authoredDate parents{totalCount} author{name email user{login avatarUrl}}}}}}}}}"""
 
 
 def gh_commits(slug: str, since: str) -> list[dict] | None:
@@ -107,7 +107,9 @@ def gh_commits(slug: str, since: str) -> list[dict] | None:
             if c["parents"]["totalCount"] > 1:
                 continue
             a = c.get("author") or {}
+            u = a.get("user") or {}
             rows.append({"sha": c["oid"], "name": a.get("name") or "", "email": (a.get("email") or "").lower(),
+                         "login": u.get("login") or "", "avatar": u.get("avatarUrl") or "",
                          "date": (c.get("authoredDate") or "")[:10], "ai": bool(AI_MARK.search(c.get("message") or ""))})
         if not h["pageInfo"]["hasNextPage"]:
             return rows
@@ -138,7 +140,7 @@ def remote_slug(path: Path) -> str | None:
 
 def prs(slug: str, since: str) -> list[dict]:
     out = sh(["gh", "pr", "list", "-R", slug, "--state", "all", "--limit", "300", "--search", f"created:>={since}",
-              "--json", "number,author,state,createdAt,mergedAt,headRefName,body,mergeCommit"], HUB, 120)
+              "--json", "number,author,state,createdAt,mergedAt,closedAt,headRefName,body,mergeCommit,reviews"], HUB, 120)
     try:
         rows = json.loads(out) if out else []
     except json.JSONDecodeError:
@@ -150,7 +152,12 @@ def prs(slug: str, since: str) -> list[dict]:
         oids = [(p.get("mergeCommit") or {}).get("oid")] if agent and p.get("mergedAt") else []
         out.append({"repo": slug.split("/")[1], "number": p["number"], "login": (p.get("author") or {}).get("login") or "",
              "name": (p.get("author") or {}).get("name") or "", "state": p["state"].lower(), "created": p["createdAt"][:10],
-             "merged": (p.get("mergedAt") or "")[:10] or None, "agent": agent, "oids": [o for o in oids if o]})
+             "merged": (p.get("mergedAt") or "")[:10] or None, "agent": agent, "oids": [o for o in oids if o],
+             "createdTs": p["createdAt"], "mergedTs": p.get("mergedAt"), "closed": (p.get("closedAt") or "")[:10] if p["state"] == "CLOSED" else None,
+             # reviews by someone other than the author: who, what, when
+             "reviews": [{"login": (r.get("author") or {}).get("login") or "", "state": r.get("state") or "", "at": r.get("submittedAt")}
+                         for r in p.get("reviews") or [] if (r.get("author") or {}).get("login") not in (None, "", (p.get("author") or {}).get("login"))
+                         and not BOT.search((r.get("author") or {}).get("login") or "")]})
     merged = [r["number"] for r in out if r["oids"]]
     own = pr_commit_oids(slug, merged)
     for r in out:
@@ -174,6 +181,38 @@ def pr_commit_oids(slug: str, numbers: list[int]) -> dict[int, list[str]]:
         for k in part:
             nodes = ((repo or {}).get(f"p{k}") or {}).get("commits", {}).get("nodes", [])
             got[k] = [n["commit"]["oid"] for n in nodes]
+    return got
+
+
+def hours(a: str | None, b: str | None) -> float | None:
+    if not a or not b:
+        return None
+    t = lambda x: dt.datetime.fromisoformat(x.replace("Z", "+00:00"))  # noqa: E731
+    return round((t(b) - t(a)).total_seconds() / 3600, 1)
+
+
+def median(xs: list) -> float | None:
+    xs = sorted(x for x in xs if x is not None)
+    if not xs:
+        return None
+    m = len(xs) // 2
+    return xs[m] if len(xs) % 2 else round((xs[m - 1] + xs[m]) / 2, 1)
+
+
+def avatars(logins: list[str]) -> dict[str, str]:
+    """GitHub profile pictures for logins seen only through pull requests and reviews, 20 per query."""
+    got = {}
+    for i in range(0, len(logins), 20):
+        part = logins[i:i + 20]
+        q = "{" + " ".join(f'u{k}:user(login:{json.dumps(l)}){{avatarUrl}}' for k, l in enumerate(part)) + "}"
+        out = sh(["gh", "api", "graphql", "-f", f"query={q}"], HUB, 60)
+        try:
+            data = (json.loads(out) if out else {}).get("data") or {}
+        except json.JSONDecodeError:
+            data = {}
+        for k, l in enumerate(part):
+            if (data.get(f"u{k}") or {}).get("avatarUrl"):
+                got[l] = data[f"u{k}"]["avatarUrl"]
     return got
 
 
@@ -260,7 +299,24 @@ def main() -> None:
         for nm, k in n.items():
             spelled[norm(nm)][nm] += k
     pick = {k: sorted(v.items(), key=lambda x: (" " not in x[0], -x[1]))[0][0] for k, v in spelled.items()}
-    person = lambda c: pick[norm(display[c["email"]])]  # noqa: E731
+    # one GitHub account is one person, whatever names their commits carry: merge the spellings that share a login
+    login_of, avatar_of, size = defaultdict(Counter), {}, Counter()
+    for c in all_commits:
+        k = norm(display[c["email"]])
+        size[k] += 1
+        if c.get("login"):
+            login_of[k][c["login"]] += 1
+            avatar_of[c["login"]] = c.get("avatar") or avatar_of.get(c["login"], "")
+    by_login = defaultdict(list)
+    for k, ls in login_of.items():
+        by_login[ls.most_common(1)[0][0]].append(k)
+    alias = {}
+    for login, ks in by_login.items():
+        main_k = max(ks, key=lambda k: (" " in pick[k], size[k]))
+        for k in ks:
+            alias[k] = main_k
+    person = lambda c: pick[alias.get(norm(display[c["email"]]), norm(display[c["email"]]))]  # noqa: E731
+    login_name = {login: pick[alias[ks[0]]] for login, ks in by_login.items()}
 
     # pull requests through gh
     pr_rows, pr_ok = [], False
@@ -297,7 +353,6 @@ def main() -> None:
 
     pr_week = {w: {"week": w, "total": 0, "agent": 0, "merged": 0} for w in weeks}
     pr_repo = defaultdict(lambda: {"total": 0, "agent": 0, "merged": 0})
-    login_name = {}
     pr_rows = [p for p in pr_rows if not BOT.search(p["login"]) and not BOT.search(p["name"])]
     for p in pr_rows:
         w = week_of(dt.date.fromisoformat(p["created"]))
@@ -312,8 +367,8 @@ def main() -> None:
         pr_repo[p["repo"]]["agent"] += p["agent"]
         pr_repo[p["repo"]]["merged"] += bool(p["merged"])
         # match a GitHub author to a commit author by name, else keep their GitHub display name
-        nm = pick.get(norm(p["name"])) or pick.get(norm(p["login"])) or p["name"] or p["login"]
-        login_name[p["login"]] = nm
+        nm = login_name.get(p["login"]) or pick.get(alias.get(norm(p["name"]), norm(p["name"]))) or pick.get(norm(p["login"])) or p["name"] or p["login"]
+        login_name.setdefault(p["login"], nm)
         people[nm].setdefault("prs", 0)
         people[nm]["prs"] = people[nm].get("prs", 0) + 1
         people[nm]["agentPrs"] = people[nm].get("agentPrs", 0) + p["agent"]
@@ -325,6 +380,56 @@ def main() -> None:
         people[nm]["last"] = max(people[nm]["last"], p["merged"] or p["created"])
         if w in pr_week and not people[nm]["commits"]:
             people[nm]["weeks"][w] += 1
+
+    # code acceptance: what happens to a pull request, how fast it is reviewed and merged, who reviews; per person and
+    # per repo group (the team that owns the repos)
+    repo_group, cur = {}, None
+    for line in ((ws / "repos.yaml").read_text(encoding="utf-8").splitlines() if (ws / "repos.yaml").exists() else []):
+        m = re.match(r"^\s*-\s*name:\s*([\w.-]+)", line)
+        if m:
+            cur = m.group(1)
+        g = re.match(r"^\s+group:\s*([\w.-]+)", line)
+        if g and cur:
+            repo_group[cur] = g.group(1)
+    ws_name = slugs[0][0] if source == "github" and slugs else ws.name
+    repo_group[ws_name] = "workspace"
+
+    def accept(rows: list[dict]) -> dict:
+        merged = [p for p in rows if p["merged"]]
+        closed = [p for p in rows if p["closed"]]
+        first = [hours(p["createdTs"], min(r["at"] for r in p["reviews"] if r["at"])) for p in rows if any(r["at"] for r in p["reviews"])]
+        return {"merged": len(merged), "closedUnmerged": len(closed), "open": sum(1 for p in rows if p["state"] == "open"),
+                "mergeRate": pct_(len(merged), len(merged) + len(closed)),
+                "reviewedShare": pct_(sum(1 for p in merged if p["reviews"]), len(merged)),
+                "hoursToFirstReview": median(first), "hoursToMerge": median([hours(p["createdTs"], p["mergedTs"]) for p in merged])}
+    pct_ = lambda a, b: round(100 * a / b) if b else None  # noqa: E731
+    by_group = defaultdict(list)
+    for p in pr_rows:
+        by_group[repo_group.get(p["repo"], "other")].append(p)
+    author_rows = defaultdict(list)
+    for p in pr_rows:
+        author_rows[login_name.get(p["login"]) or p["login"]].append(p)
+    for nm, rows in author_rows.items():
+        a_ = accept(rows)
+        people[nm]["acceptance"] = {k: a_[k] for k in ("merged", "closedUnmerged", "mergeRate", "hoursToMerge")}
+    for p in pr_rows:
+        for r in p["reviews"]:
+            nm = login_name.get(r["login"]) or r["login"]
+            if BOT.search(nm):
+                continue
+            login_name.setdefault(r["login"], nm)
+            people[nm]["reviews"] = people[nm].get("reviews", 0) + 1
+            people[nm]["approvals"] = people[nm].get("approvals", 0) + (r["state"] == "APPROVED")
+            people[nm]["last"] = max(people[nm]["last"], (r["at"] or "")[:10])
+    for c in all_commits:
+        if c["repo"] == ws_name:
+            people[person(c)]["workspace"] = people[person(c)].get("workspace", 0) + 1
+    name_login = {}
+    for login, nm in login_name.items():
+        name_login.setdefault(nm, login)
+    missing = sorted({l for l in name_login.values() if l and l not in avatar_of and not BOT.search(l)})
+    if source == "github" and signed_in and missing:
+        avatar_of.update(avatars(missing))
 
     # agent runs: this laptop, plus shared counts
     local = agent_runs(ws, since)
@@ -448,7 +553,10 @@ def main() -> None:
         return {"name": nm, "commits": p.get("commits", 0), "ai": p.get("ai", 0), "prs": p.get("prs", 0), "agentPrs": p.get("agentPrs", 0),
                 "repos": [r for r, _ in p.get("repos", Counter()).most_common(4)], "last": p.get("last") or None, "firstAi": p.get("firstAi"),
                 "started": p.get("started", []), "weeks": [p.get("weeks", Counter()).get(w, 0) for w in weeks],
-                "achievements": sorted(achievements.get(nm, set())), "agentRuns": sum(1 for r in shared if r.get("person") == nm)}
+                "achievements": sorted(achievements.get(nm, set())), "agentRuns": sum(1 for r in shared if r.get("person") == nm),
+                "avatar": avatar_of.get(name_login.get(nm) or "") or None,
+                "workspace": p.get("workspace", 0), "reviews": p.get("reviews", 0), "approvals": p.get("approvals", 0),
+                "acceptance": p.get("acceptance")}
 
     out = {
         "generated": today.isoformat(), "weeks": weeks, "since": since,
@@ -461,7 +569,10 @@ def main() -> None:
         "agents": {"source": "shared" if shared else "local", "sharedBy": sharers, "total": len(runs), "thisWeek": run_week.get(this_week, 0),
                    "byWeek": [{"week": w, "runs": run_week.get(w, 0)} for w in weeks], "byAgent": [{"agent": k, "runs": v} for k, v in run_agent.most_common(12)],
                    "minutesPerRun": MINUTES_PER_RUN},
-        "people": sorted((person_out(nm, p) for nm, p in people.items() if p.get("commits") or p.get("prs") or p.get("started")), key=lambda x: x["name"].lower()),
+        "acceptance": {**accept(pr_rows), "reviews": sum(len(p["reviews"]) for p in pr_rows),
+                       "approvals": sum(1 for p in pr_rows for r in p["reviews"] if r["state"] == "APPROVED"),
+                       "byGroup": sorted(({"group": g, **accept(rows)} for g, rows in by_group.items()), key=lambda x: -(x["merged"] + x["closedUnmerged"]))} if pr_ok else None,
+        "people": sorted((person_out(nm, p) for nm, p in people.items() if p.get("commits") or p.get("prs") or p.get("started") or p.get("reviews")), key=lambda x: x["name"].lower()),
         "adoption": [{"group": g, **v} for g, v in sorted(groups.items())],
         "events": events[:80],
     }

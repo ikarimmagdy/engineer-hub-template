@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { useHub } from '../lib/data';
 import { useInsights } from '../lib/insights';
-import { AdoptionChart, AgentsChart, AiChart, digestText, LoopChart, NewsList, ReposChart, StatTiles, TopPeople } from '../components/InsightsPanels';
+import { AcceptancePanel, AdoptionChart, AgentsChart, AiChart, digestText, LoopChart, NewsList, ReposChart, StatTiles, TopPeople } from '../components/InsightsPanels';
 import { Empty, fmtDate, PageHeader, Skeleton } from '../components/ui';
 
 /** /insights: the week in one page, to share at a stand-up or in Slack (Copy) or print. */
@@ -26,6 +26,7 @@ export function Insights() {
         <AgentsChart ins={d} />
         <ReposChart ins={d} />
       </div>
+      <AcceptancePanel ins={d} />
       <AdoptionChart ins={d} />
     </div>
   );
