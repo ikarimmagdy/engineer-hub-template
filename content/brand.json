@@ -9,7 +9,6 @@
   "docsDir": "docs",
   "repoBase": "https://github.com/your-org",
   "codeDir": "code",
-  "passcode": "changeme",
   "repoRoot": "../..",
   "parties": {
     "core": {

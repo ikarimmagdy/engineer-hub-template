@@ -140,7 +140,7 @@ function OnCall() {
         </select>
       </label>
       <AskBox agent="oncall" workKey={key || undefined} title="Describe the symptom or paste the alert"
-        placeholder="For example: KSA users get 'something went wrong' after the OTP step since 10:00; proxy logs show 502 from Selfcare." />
+        placeholder="For example: users get 'something went wrong' after the OTP step since 10:00; gateway logs show 502 from the backend." />
     </div>
   );
 }

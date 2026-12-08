@@ -251,7 +251,7 @@ function HowWeWork() {
 }
 
 const KINDS: [string, string, string][] = [
-  ['jira', 'Jira ticket', 'Jira key, e.g. TELCO-2513'],
+  ['jira', 'Jira ticket', 'Jira key, e.g. PROJ-123'],
   ['idea', 'Idea', 'One or two sentences'],
   ['github-issue', 'GitHub issue', 'your-org/<repo>#<n>'],
   ['pr', 'Pull request', 'your-org/<repo>#<n>'],

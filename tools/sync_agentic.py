@@ -25,7 +25,6 @@ TOOLS = {
     "atlassian": ("Atlassian MCP", "MCP", r"atlassian|\bjira\b|confluence"),
     "figma": ("Figma MCP", "MCP", r"\bfigma\b"),
     "gh": ("GitHub (gh CLI)", "CLI", r"\bgh (?:pr|issue|api|repo)\b"),
-    "beyondbase": ("BeyondBase MCP", "Plugin", r"beyondbase"),
     "playwright": ("Playwright MCP", "MCP", r"playwright"),
     "mobile": ("Mobile MCP", "MCP", r"mobile mcp|mobile-mcp|bin/sim|maestro"),
     "microsoft-learn": ("Microsoft Learn MCP", "MCP", r"microsoft[- ]learn"),
@@ -123,6 +122,7 @@ def main() -> None:
     settings = json.loads((cl / "settings.json").read_text(encoding="utf-8")) if (cl / "settings.json").exists() else {}
     mcp = json.loads((ws / ".mcp.json").read_text(encoding="utf-8")).get("mcpServers", {}) if (ws / ".mcp.json").exists() else {}
     plugins = [k.split("@")[0] for k, on in (settings.get("enabledPlugins") or {}).items() if on]
+    TOOLS = {**globals()["TOOLS"], **{p: (f"{p} (plugin)", "Plugin", re.escape(p)) for p in plugins if p not in globals()["TOOLS"]}}
 
     commands, edges, used_tools = [], [], set()
     for p in sorted((cl / "commands").glob("*.md")):
@@ -144,10 +144,10 @@ def main() -> None:
 
     tools = []
     for t, (label, kind, _) in TOOLS.items():
-        configured = (t in mcp) or (t == "beyondbase" and "beyondbase" in plugins) or t in ("gh", "spec-py")
+        configured = (t in mcp) or (t in plugins) or t in ("gh", "spec-py")
         if configured or t in used_tools:
             tools.append({"id": "tool:" + t, "name": label, "kind": kind, "configured": configured, "used": t in used_tools,
-                          "source": ".mcp.json" if t in mcp else (".claude/settings.json enabledPlugins" if t == "beyondbase" else "")})
+                          "source": ".mcp.json" if t in mcp else (".claude/settings.json enabledPlugins" if t in plugins else "")})
 
     servers = mcp_servers(ws, mcp, settings, commands)
 

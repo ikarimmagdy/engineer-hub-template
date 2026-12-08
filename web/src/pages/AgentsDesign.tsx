@@ -124,8 +124,8 @@ description: How the notification engine is configured and how a message flows .
   tenant, send on these channels with these templates. Versioned; a draft until published |
 
 ## How one message flows
-1. Nobill calls POST v1/nobill-service/notification on notification-application-interface ...
-2. notification-service consumes VirtualTopic.eventTopic, finds the event and the published notification ...
+1. The billing system calls POST v1/billing/notification on the notification intake API ...
+2. notification-service consumes the events topic, finds the event and the published notification ...
 
 Two ids: id is one version's row; notificationId is the notification across its versions.
 
@@ -209,29 +209,29 @@ description: Answer an operations or member care question from the local MariaDB
 | History, counts, "how many are stuck and since when" | The database, read-only |
 | Any change | The API, on local or DEV. Never the database |` },
   { b: 'MCP server', kind: 'enforced', file: 'tools/mcp/localdb_mcp.py', write: 'Five read tools. It finds each table the query names, looks up its personal columns, and allows them only in COUNT() or IS NULL; masks long numbers, emails and tokens; 100 rows at most.',
-    code: `> query: select MSISDN as status from CAS_SERVER.activation
-  refused: MSISDN hold personal data: count them (COUNT(col)) or test them (col IS NULL), never select,
+    code: `> query: select Phone as status from SHOP.orders
+  refused: Phone holds personal data: count them (COUNT(col)) or test them (col IS NULL), never select,
            compare, group or join on their values. Work by the internal id and the status columns.
-> query: select StatusID, count(*) n, min(LastUpdateDateTime), max(LastUpdateDateTime) from CAS_SERVER.esim group by 1
+> query: select StatusID, count(*) n, min(LastUpdateDateTime), max(LastUpdateDateTime) from SHOP.voucher group by 1
   StatusID 3: 420 · 1: 356 · 2: 232 · 5: 92` },
   { b: 'Database user', kind: 'enforced', file: 'local-env/bin/env db agent-user', write: 'The hard floor: agent_ro has SELECT only, and no grant at all on KEYCLOAK*, AUTHENTICATORS* or mysql.',
     code: `$ local-env/bin/env db agent-user
 agent_ro: read-only on 47 grant line(s); password LOCALDB_AGENT_PASSWORD in .env
-> delete from CAS_SERVER.esim   -> ERROR 1142: DELETE command denied to user 'agent_ro'` },
+> delete from SHOP.voucher   -> ERROR 1142: DELETE command denied to user 'agent_ro'` },
   { b: 'Hook', kind: 'enforced', file: '.claude/hooks/localdb-guard.py', write: 'One read statement per call; no file, sleep or lock functions; every call logged to .claude/state/localdb-queries.jsonl.',
     code: `deny("localdb query: read-only. SELECT, WITH, SHOW, DESCRIBE or EXPLAIN only; changes to data go through the
       owning service's API, never the database.")` },
-  { b: 'The run, recorded', kind: 'enforced', file: '.claude/state/localdb-queries.jsonl', write: 'A real run of /db: the agent chose the database over the API, read the status values, found their meaning in cas-service, and counted. IMSI was only ever counted.',
-    code: `> /db how many eSIM profiles are in each status in CAS_SERVER, since when, and what does each StatusID mean?
-list_schemas, list_tables CAS_SERVER, describe_table esim (IMSI: personal), column_values esim.StatusID
-Grep cas-service -> enums/eSIMStatusID.java:5-9 (1 Available, 2 Selected, 3 InUse, 4 RolledBack, 5 WrongState)
-query: SELECT StatusID, COUNT(*) n, SUM(LastUpdateDateTime IS NULL) no_date, MIN(...), MAX(...) FROM CAS_SERVER.esim GROUP BY 1
+  { b: 'The run, recorded', kind: 'enforced', file: '.claude/state/localdb-queries.jsonl', write: 'A real run of /db: the agent chose the database over the API, read the status values, found their meaning in voucher-service, and counted. Code was only ever counted.',
+    code: `> /db how many vouchers are in each status in SHOP, since when, and what does each StatusID mean?
+list_schemas, list_tables SHOP, describe_table voucher (Code: personal), column_values voucher.StatusID
+Grep voucher-service -> enums/VoucherStatusID.java:5-9 (1 Available, 2 Selected, 3 InUse, 4 RolledBack, 5 WrongState)
+query: SELECT StatusID, COUNT(*) n, SUM(LastUpdateDateTime IS NULL) no_date, MIN(...), MAX(...) FROM SHOP.voucher GROUP BY 1
 
 | 1 Available | 356 | 2022-10-03 .. 2023-06-06 |
-| 2 Selected  | 232 | 2019-06-19 .. 2023-06-12 |  <- reserved (CasEndpoint.java:8104) and never released:
-| 3 InUse     | 420 | 2019-06-19 .. 2022-12-28 |     nothing in cas-service moves Selected on or back
+| 2 Selected  | 232 | 2019-06-19 .. 2023-06-12 |  <- reserved (VoucherEndpoint.java:8104) and never released:
+| 3 InUse     | 420 | 2019-06-19 .. 2022-12-28 |     nothing in voucher-service moves Selected on or back
 | 5 WrongState|  92 | 2020-06-07 .. 2023-06-06 |  <- no Java code writes it: hand fixes or the kjar
-Next: confirm whether CAS_SERVER.esim is still the live eSIM pool; if so, release expired reservations.` },
+Next: confirm whether SHOP.voucher is still the live voucher pool; if so, release expired reservations.` },
 ];
 
 function Blocks({ items, prefix }: { items: Block[]; prefix: string }) {

@@ -16,7 +16,7 @@ import type { Plugin } from 'vite';
 // front-end shows the same views read-only, with the commands to run instead.
 
 const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
-// TELCO-2513, IDEA-7, and a prefixed key such as FP-IDEA-3
+// PROJ-123, IDEA-7, and a prefixed key such as OPS-IDEA-3
 const KEY = /^[A-Z][A-Z0-9]*(?:-[A-Z][A-Z0-9]*)?-\d+$/;
 const APPROVABLE = ['intent', 'spec', 'design'];
 const PHASES = ['intent', 'spec', 'design', 'build', 'test', 'deploy', 'maintain'];
@@ -309,7 +309,7 @@ const INTENT_MCP: Record<string, string[]> = {
 function startWork(hubDir: string, ws: string, b: any) {
   const key = String(b.key || '').trim().toUpperCase(), slug = String(b.slug || '').trim().toLowerCase();
   const kind = String(b.kind || 'jira'), line = (v: unknown, n: number) => String(v || '').replace(/[\r\n]+/g, ' ').trim().slice(0, n);
-  if (!KEY.test(key)) throw new Error('key: a tracker key such as TELCO-2513');
+  if (!KEY.test(key)) throw new Error('key: a tracker key such as PROJ-123');
   if (!/^[a-z0-9][a-z0-9-]{1,59}$/.test(slug)) throw new Error('short name: lower case letters, digits and hyphens');
   if (!['idea', 'jira', 'github-issue', 'pr'].includes(kind)) throw new Error('kind must be idea, jira, github-issue or pr');
   const args = ['tools/spec.py', 'new', key, slug, '--intake', kind];

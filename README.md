@@ -13,6 +13,17 @@ titles starting by kind (Visual mode, diagrams inside sections), the Floorplan c
 per work item (System), and `usage/agent-runs/` for shared agent counts (Home). A workspace adopting the hub, or work
 written before these rules, runs `python3 tools/hub_check.py` and `/hub-review all` there to come in line.
 
+## Open source: MIT, neutral examples, no passcode by default (5.23.1)
+
+- MIT licence (`LICENSE`), with `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, and issue and pull request
+  templates under `.github/`.
+- Every example in the How agents work pages, placeholders and comments uses neutral names (`orders-service`,
+  `api-gateway`, `PROJ-123`, a `SHOP.voucher` table) instead of one organisation's services, tables and keys.
+- Plugins: any plugin enabled in the workspace's `.claude/settings.json` shows on the agentic map, not one named plugin.
+- No passcode unless `brand.json` sets `"passcode"` to a string; the `changeme` default is gone.
+- `hub-update.sh` clones the template over HTTPS by default.
+- Removed: three third-party UI skills without a licence, and an internal redesign note.
+
 ## Code acceptance, workspace adoption, photos (5.22.0)
 
 - `sync_insights.py` reads each pull request's reviews from GitHub: merge rate (merged against closed without
@@ -60,7 +71,7 @@ written before these rules, runs `python3 tools/hub_check.py` and `/hub-review a
 ## A hub without a passcode (5.18.3)
 
 - `"passcode": false` in `brand.json` opens the hub with no passcode page and no Sign out, for a host that is only on
-  the internal network. Leaving `passcode` out still means the `changeme` default.
+  the internal network. From 5.23.0 leaving `passcode` out does the same; set a string to turn the gate on.
 
 ## Static hosts: no loop API from index.html (5.18.2)
 
@@ -175,7 +186,7 @@ written before these rules, runs `python3 tools/hub_check.py` and `/hub-review a
   shared until a gate is approved. Build, test, deploy and maintain commands are shown to copy into the terminal.
 - **Chat** (`/chat`, and a **Chat** tab on every work item): read-only conversations with Claude on the local hub,
   each message resuming the conversation's Claude Code session; kept in the workspace's `.claude/state/hub-chats/`.
-- Work item keys with a prefix (`FP-IDEA-3`) are accepted by the loop API.
+- Work item keys with a prefix (`OPS-IDEA-3`) are accepted by the loop API.
 
 ## One request, ways side by side, MCP map (5.11.0)
 
@@ -613,7 +624,7 @@ Documents bar. Declare them in `content/data/loop-config.json`:
 4. Preview locally (fetch needs HTTP):
    ```
    cd .. && python3 -m http.server 8799
-   # open http://localhost:8799/engineer-guide/index.html?pass=changeme
+   # open http://localhost:8799/engineer-guide/index.html
    ```
 5. Deploy: sync the folder to any static host (S3 + CloudFront, Netlify, etc.).
 
@@ -675,7 +686,7 @@ A concrete case, How it works in the platform, What goes wrong, The vocabulary, 
 | Key | Meaning |
 |---|---|
 | `name`, `logo`, `primary*`, `font` | brand |
-| `passcode` | soft-gate passcode (default `changeme`) |
+| `passcode` | optional soft-gate passcode (no gate when absent) |
 | `repoRoot` | project root relative to this folder (default `../..`) |
 | `docsDir` | Markdown docs folder scanned into the knowledge base |
 | `kbRoots` | extra knowledge-base folders: `{ dir, group, types, latestOnly, exclude }` |

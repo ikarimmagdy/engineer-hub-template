@@ -333,7 +333,7 @@ export function CreateAgent() {
             <L t="Team"><input value={f.team} onChange={set('team')} placeholder="Payments" className={input} /></L>
             <L t="Family"><select value={f.family} onChange={set('family')} className={input}>{['Build', 'Delivery', 'Operate', 'Harmonization', 'Quality'].map((x) => <option key={x}>{x}</option>)}</select></L>
           </div>
-          <L t="Scope" h="repos, comma separated"><input value={f.scope} onChange={set('scope')} list="repos" placeholder="paymentgateway, seta-payment-service" className={input} /></L>
+          <L t="Scope" h="repos, comma separated"><input value={f.scope} onChange={set('scope')} list="repos" placeholder="orders-service, api-gateway" className={input} /></L>
           <datalist id="repos">{all.map((r) => <option key={r} value={r} />)}</datalist>
           <div className="text-sm"><span className="font-medium">Modes</span>
             <div className="mt-1 flex flex-wrap gap-3">{['ask', 'plan', 'propose'].map((m) => (

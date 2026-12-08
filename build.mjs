@@ -37,7 +37,7 @@ const kb = [];
 const IMG = /\.(png|jpe?g|gif|svg|webp)$/i;
 function titleOf(txt, fallback) {
   const m = txt.match(/^#\s+(.+)$/m);
-  // no heading: the file name, readable ("selfcare-apis.md" -> "Selfcare apis")
+  // no heading: the file name, readable ("service-apis.md" -> "Service apis")
   const name = String(fallback).replace(/\.[a-z]+$/i, '').replace(/[-_]+/g, ' ').trim();
   return (m ? m[1] : name.charAt(0).toUpperCase() + name.slice(1)).replace(/[#*`]/g, '').trim().slice(0, 90);
 }

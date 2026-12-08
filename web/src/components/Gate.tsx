@@ -5,12 +5,12 @@ import { Logo } from './ui';
 // Same session key and ?pass= link as the v4 engine, so an unlocked tab and shared links keep working.
 export const GATE_KEY = 'tb-hub-ok';
 
-/** brand.json "passcode": false opens the hub without a passcode (an internal-network-only host). */
-export const gateOff = (brand: Brand) => brand.passcode === false;
+/** The hub opens without a passcode unless brand.json sets "passcode" to a string. */
+export const gateOff = (brand: Brand) => !brand.passcode;
 
 export function isUnlocked(brand: Brand) {
   if (gateOff(brand)) return true;
-  const pass = brand.passcode || 'changeme';
+  const pass = brand.passcode as string;
   try {
     const qp = new URLSearchParams(location.search).get('pass');
     if (qp && qp === pass) sessionStorage.setItem(GATE_KEY, '1');
@@ -25,7 +25,7 @@ export function Gate({ brand, onUnlock }: { brand: Brand; onUnlock: () => void }
   const [error, setError] = useState('');
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (value.trim() === (brand.passcode || 'changeme')) {
+    if (value.trim() === brand.passcode) {
       try { sessionStorage.setItem(GATE_KEY, '1'); } catch { /* storage may be blocked */ }
       onUnlock();
     } else setError('That passcode is not right. Ask your team lead for the current one.');

@@ -36,7 +36,7 @@ Operations (JSON body):
 
 ```
 { "op": "update", "id": "Q-012", "set": { "status": "answered", "answer": "...", "answeredOn": "2026-11-07" } }
-{ "op": "append", "id": "G-160", "field": "summary", "text": "Synctera replied" }
+{ "op": "append", "id": "G-160", "field": "summary", "text": "Vendor replied" }
 { "op": "add", "item": { "question": "...", "askWho": "...", "category": "...", "priority": "P1", "blocks": ["M2"] } }
 ```
 

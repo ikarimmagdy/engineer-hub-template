@@ -88,7 +88,7 @@ function ReachRow({ reach }: { reach: Reach }) {
     ...(reach.docs ? ['Workspace docs and work items'] : []), 'Git history (given in its instructions)',
     ...(reach.edits ? [`Edits: ${reach.edits} only`] : []), ...reach.mcp.map((m) => `MCP server: ${m} (its tools only)`),
   ];
-  const no = [!reach.databases && 'Databases', !reach.clusters && 'Clusters (OKD, Rancher)', !reach.mcp.length && 'Other systems (no MCP server)', !reach.network && 'Internet', !reach.shell && 'Shell'].filter(Boolean) as string[];
+  const no = [!reach.databases && 'Databases', !reach.clusters && 'Clusters', !reach.mcp.length && 'Other systems (no MCP server)', !reach.network && 'Internet', !reach.shell && 'Shell'].filter(Boolean) as string[];
   return (
     <div className="mt-3 flex flex-wrap gap-1.5 border-t border-line pt-3 text-[11px]">
       <span className="mr-1 text-ink-3">Can reach</span>

@@ -16,7 +16,7 @@
 # ============================================================
 set -euo pipefail
 
-REPO="${HUB_TEMPLATE_REPO:-git@github.com-personal:ikarimmagdy/engineer-hub-template.git}"
+REPO="${HUB_TEMPLATE_REPO:-https://github.com/ikarimmagdy/engineer-hub-template.git}"
 REF="main"; DRY=0; HUB=""
 while [ $# -gt 0 ]; do
   case "$1" in

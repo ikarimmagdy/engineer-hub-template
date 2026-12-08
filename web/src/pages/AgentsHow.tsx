@@ -101,7 +101,7 @@ function Apis() {
         <Arrow />
         <Box a="api:server" t="MCP server" d="validates the input, calls the API with the engineer's own token, trims the answer" tone="tool" />
         <Arrow />
-        <Box a="api:system" t="Our API" d="Argo CD, the pipeline, Selfcare UAT, a service catalog" />
+        <Box a="api:system" t="Our API" d="Argo CD, the pipeline, staging, a service catalog" />
       </div>
       <H>1. Write the server (the tools are the contract)</H>
       <Code>{`# deploy_status_mcp.py   pip install mcp

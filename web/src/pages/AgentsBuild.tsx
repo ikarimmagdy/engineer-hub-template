@@ -64,7 +64,7 @@ export function AgentsBlocks() {
     { b: 'Settings and permissions', file: '.claude/settings.json (team), settings.local.json (you)', who: 'The harness', when: 'Every tool call is checked against allow and deny', strength: 'enforced', here: 'Deny rules for .env, keys and test data; allowed tools per agent run' },
     { b: 'Environment', file: 'local-env/.env (gitignored), the secret store', who: 'MCP servers and scripts, by name', when: 'When a tool needs a URL or a credential', strength: 'enforced', here: 'Configuration by name only: the model never sees a value' },
     { b: 'Memory', file: '~/.claude/projects/<workspace>/memory/', who: 'Claude, per engineer', when: 'Index loaded every session; facts written when learned', strength: 'context', here: 'Personal preferences and facts that are not in the repo' },
-    { b: 'Plugins', file: 'enabledPlugins in settings', who: 'The team, once', when: 'Installs commands, skills, agents and MCP servers as one bundle', strength: 'context', here: 'beyondbase: platform knowledge, CI/CD checks, onboarding, secrets' },
+    { b: 'Plugins', file: 'enabledPlugins in settings', who: 'The team, once', when: 'Installs commands, skills, agents and MCP servers as one bundle', strength: 'context', here: 'a platform plugin: platform knowledge, CI/CD checks, onboarding, secrets' },
   ];
   const tone = { enforced: 'bg-ok/10 text-ok', advice: 'bg-sev-medium/10 text-sev-medium', context: 'bg-sunk text-ink-2' };
   return (
@@ -137,7 +137,7 @@ export function AgentsWays() {
       not: 'One-off engineering tasks: a harness is faster to build and change.', stack: 'New services are Java 21 or .NET 8 (A-2), so prefer Spring AI or Semantic Kernel. LangGraph is a Python service: worth it for heavy RAG or graph work, and it needs an A-2 exception.', here: 'Not built yet. Candidates: member care assistant, notification authoring.' },
     { k: 'service', t: '3. Deterministic service', what: 'A normal service: fixed, reviewed queries and rules compute every fact. The model only classifies the request and words the answer, and a guard checks the words against the facts. It still works with the model switched off.',
       when: ['Reports and alerts on a schedule', 'Answers to customers, dealers or member care that must be right', 'Anything audited'],
-      not: 'Exploration: every new question needs code.', stack: 'Java 21 / Spring Boot 3.5 with Spring AI behind a port, read-only data sources, a named query catalogue.', here: 'IDEA-4 oman-ops-agent: 2-hourly report and case answers over CAS, provisioning and MNP.' },
+      not: 'Exploration: every new question needs code.', stack: 'Java 21 / Spring Boot 3.5 with Spring AI behind a port, read-only data sources, a named query catalogue.', here: 'ops-report-agent: 2-hourly report and case answers over orders, provisioning and MNP.' },
   ];
   return (
     <div>
@@ -177,7 +177,7 @@ export function AgentsReach() {
     ['code', 'Why does it behave like this? Which service writes this column?', 'Read, Grep and Glob on the repos in the agent\'s scope', 'Code is not the running state: it shows what should happen, not what did', 'Every team agent'],
     ['docs', 'What did we decide? What does the PRD say? What is the process?', 'Atlassian MCP (read-only), workspace docs, operations-center/', 'Tickets can be stale or wrong', '/intent, customer issue investigator'],
     ['api', 'Create, change or read one business object (a notification, an order)', 'MCP server calling the service API with a service account from the environment', 'Shows only what the API exposes; needs a client and a scope', 'Notification agent: notifications MCP'],
-    ['db', 'History, counts, joins across services, "what happened to this line"', 'MCP server with a read-only database user, views and named queries, row limit, masking', 'Couples to the schema, bypasses business rules, personal data', 'IDEA-4 ops agent (synthetic data locally)'],
+    ['db', 'History, counts, joins across services, "what happened to this line"', 'MCP server with a read-only database user, views and named queries, row limit, masking', 'Couples to the schema, bypasses business rules, personal data', 'ops-report-agent (synthetic data locally)'],
     ['logs', 'What failed, when, with which error', 'Log or trace queries (LOGS schema, Zipkin, SigNoz) through a named tool', 'Volume, and personal data in payloads', 'Planned'],
     ['events', 'React when something happens (a failed delivery, a port-out)', 'A consumer on ActiveMQ or Artemis that starts the agent', 'Needs a hosted runner, not a laptop', 'Planned'],
   ];
@@ -197,8 +197,8 @@ export function AgentsReach() {
         <li><strong>Pick the build style</strong> (<Link to="/agents/how/ways" className="underline">three ways</Link>).</li>
         <Hl as="li" a="reach:tools"><strong>Tools.</strong> Named, typed and read-only first (<code>get_notification(id)</code>, not <code>run_sql</code>). Writes are separate tools that the hook and the permission prompt gate.</Hl>
         <li><strong>Guardrails.</strong> Which account, which environment, masking, row limits, a hook for the rule that must not be skipped.</li>
-        <li><strong>Evals.</strong> The ten questions become tests, run on synthetic or masked data (like <code>oman-ops-synth</code>).</li>
-        <Hl as="li" a="reach:ship"><strong>Ship.</strong> An agent file with <code>mcp:</code> on this hub, or a service through BeyondBase; then measure the answers it gets right.</Hl>
+        <li><strong>Evals.</strong> The ten questions become tests, run on synthetic or masked data (like <code>ops-synth</code>).</li>
+        <Hl as="li" a="reach:ship"><strong>Ship.</strong> An agent file with <code>mcp:</code> on this hub, or a service through your platform; then measure the answers it gets right.</Hl>
       </ol>
       {team.length > 0 && <>
         <H>How each team agent reaches data</H>

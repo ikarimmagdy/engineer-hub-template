@@ -62,7 +62,7 @@ const WAYS: { title: string; owner: string; boxes: WBox[]; loop?: [number, numbe
     boxes: [{ t: 'Request from a person', k: 'you' }, { t: 'Model decides the next step', k: 'model' }, { t: 'Tool call: Read, Grep, MCP', k: 'tool' }, { t: 'Answer a person reads', k: 'you' }], loop: [1, 2] },
   { title: '2. Framework graph', owner: 'Our graph owns the flow', tools: 'Spring AI, Semantic Kernel, LangGraph',
     boxes: [{ t: 'Request in our service', k: 'you' }, { t: 'Node: our code validates', k: 'file' }, { t: 'Node: model reasons, picks a tool', k: 'model' }, { t: 'Checkpoint: human approval', k: 'gate' }, { t: 'Node: our code acts', k: 'file' }] },
-  { title: '3. Deterministic service', owner: 'Code owns every fact', tools: 'Java 21 service + Spring AI (IDEA-4)',
+  { title: '3. Deterministic service', owner: 'Code owns every fact', tools: 'Java 21 service + Spring AI',
     boxes: [{ t: 'Schedule or request', k: 'you' }, { t: 'Named queries compute the facts', k: 'file' }, { t: 'Model classifies and words', k: 'model' }, { t: 'Guard: words match the facts', k: 'gate' }, { t: 'Report (also with the model off)', k: 'system' }] },
 ];
 const BOXFILL: Record<StepKind, string> = { you: 'fill-paper stroke-ink', model: 'fill-run/10 stroke-run', hook: 'fill-sev-medium/10 stroke-sev-medium', gate: 'fill-sev-medium/10 stroke-sev-medium', tool: 'fill-ok/10 stroke-ok', file: 'fill-sunk stroke-ink-3', system: 'fill-brand/10 stroke-brand' };
@@ -157,7 +157,7 @@ export const MCP_STEPS: McpStep[] = [
     means: 'For one record now, and for every change: the service applies its own rules, roles and tenant.', here: 'create, change, publish a notification',
     detail: <>For one record or any change, the server calls the service API with a service-account token. The service's own rules apply.</> },
   { title: 'Database path', kind: 'system', term: 'Database path', nodes: ['server', 'db'], edges: [['server', 'db', 'SELECT only']], anchors: ['mcp:7'],
-    means: 'For history, counts and joins: a read-only user, personal columns counted only, never a write.', here: 'eSIM status counts in CAS_SERVER',
+    means: 'For history, counts and joins: a read-only user, personal columns counted only, never a write.', here: 'Voucher status counts in SHOP',
     detail: <>For history and counts, the server reads the database as a read-only user; personal columns can only be counted.</> },
   { title: 'Result back', kind: 'tool', term: 'Result', nodes: ['api', 'db', 'result', 'agent'], edges: [['api', 'result'], ['db', 'result']], anchors: ['mcp:8'],
     means: 'What the server returns: trimmed, masked, and treated as data, never as instructions.', here: 'masked numbers, 100 rows at most, logged by the hook',
