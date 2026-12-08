@@ -5,7 +5,9 @@ export type Change = 'added' | 'changed' | 'removed' | 'used';
 export interface Where { repo?: string; path?: string; ref?: string }
 export interface ChangeRec { key: string; change: Change; summary: string; date: string; where?: Where[]; reqs?: string[] }
 export interface Layer { id: string; name: string; summary?: string }
-export interface Component { id: string; name: string; layer: string; kind: string; repo?: string; stack?: string; summary?: string; baseline: boolean; changes: ChangeRec[] }
+/** Where a component runs: one URL per environment and cluster, or a local URL (docs/architecture/endpoints.json). */
+export interface Endpoint { env: string; cluster?: string; url: string; source?: string }
+export interface Component { id: string; name: string; layer: string; kind: string; repo?: string; stack?: string; summary?: string; baseline: boolean; changes: ChangeRec[]; urls?: Endpoint[] }
 export interface Flow { id: string; from: string; to: string; protocol: string; interface: string; baseline?: boolean; changes: ChangeRec[] }
 export interface Infra { id: string; kind: string; name: string; component: string; env: string[]; changes: ChangeRec[] }
 export interface Screen { id: string; name: string; app: string; platforms: string[]; image: string | null; changes: ChangeRec[] }

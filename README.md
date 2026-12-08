@@ -13,6 +13,14 @@ titles starting by kind (Visual mode, diagrams inside sections), the Floorplan c
 per work item (System), and `usage/agent-runs/` for shared agent counts (Home). A workspace adopting the hub, or work
 written before these rules, runs `python3 tools/hub_check.py` and `/hub-review all` there to come in line.
 
+## Where each component runs (5.24.0)
+
+- A component on the System map can carry `urls`: one entry per environment and cluster (`{env, cluster, url,
+  source}`), or `env: "local"` with a local URL when it is not deployed. The component panel shows them under
+  **Where it runs**; http(s) URLs open in a new tab, a bare `host:port` shows as text.
+- A workspace provides them in `docs/architecture/endpoints.json` (`{"endpoints": {"<component id>": [...]}}`), which
+  its `tools/impact.py json` adds to the system model.
+
 ## Open source: MIT, neutral examples, no passcode by default (5.23.1)
 
 - MIT licence (`LICENSE`), with `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, and issue and pull request

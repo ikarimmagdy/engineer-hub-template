@@ -343,6 +343,21 @@ export function ComponentDetail({ sys, id, onClose, focus }: { sys: SystemModel;
       </header>
       <div className="space-y-4 px-4 py-3 text-sm">
         {c.summary && <p className="text-ink-2">{c.summary}</p>}
+        <Block title={`Where it runs (${c.urls?.length || 0})`}>
+          {c.urls?.length ? (
+            <ul className="space-y-1">
+              {c.urls.map((u) => (
+                <li key={u.env + u.url} className="flex flex-wrap items-baseline gap-2" title={u.source ? `from ${u.source}` : undefined}>
+                  <span className={`rounded px-1.5 py-0.5 text-[10px] font-medium uppercase ${u.env === 'local' ? 'bg-line text-ink-2' : 'bg-ok/10 text-ok'}`}>{u.env}</span>
+                  {u.cluster && u.cluster !== 'local' && <span className="text-xs text-ink-3">{u.cluster}</span>}
+                  {/^https?:\/\//.test(u.url)
+                    ? <a href={u.url} target="_blank" rel="noreferrer" className="min-w-0 break-all font-mono text-[12px] text-brand hover:underline">{u.url}</a>
+                    : <span className="min-w-0 break-all font-mono text-[12px]">{u.url}</span>}
+                </li>
+              ))}
+            </ul>
+          ) : <p className="text-ink-3">No cluster or local URL recorded.</p>}
+        </Block>
         <Block title={`Talks to (${flows.length})`}>
           {flows.length ? <ul className="divide-y divide-line">{cap(flows).map((f) => (f.from === id ? row(f, f.to, '→') : row(f, f.from, '←')))}</ul> : <p className="text-ink-3">No flows recorded.</p>}
         </Block>
