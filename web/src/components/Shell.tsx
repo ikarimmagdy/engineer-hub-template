@@ -9,6 +9,7 @@ import { cx, Logo } from './ui';
 const NAV: [string, string][] = [
   ['/', 'Home'],
   ['/work', 'Work'],
+  ['/apps', 'Apps'],
   ['/architecture', 'Architecture'],
   ['/questions', 'Questions'],
   ['/quality', 'Quality'],
@@ -40,7 +41,7 @@ export function Shell({ children, onSignOut }: { children: ReactNode; onSignOut?
   const hasLearning = !!manifest.learning?.courses?.length;
   const hasReleases = releasesOf(hub).length > 0;
   const hasArch = !!archOf(hub);
-  const shown = NAV.filter(([to]) => (to !== '/learn' || hasLearning) && (to !== '/releases' || hasReleases) && (to !== '/system' || !!hub.system) && (to !== '/operations' || !!hub.operations) && (to !== '/architecture' || hasArch));
+  const shown = NAV.filter(([to]) => (to !== '/learn' || hasLearning) && (to !== '/releases' || hasReleases) && (to !== '/system' || !!hub.system) && (to !== '/apps' || !!hub.apps) && (to !== '/operations' || !!hub.operations) && (to !== '/architecture' || hasArch));
   const [palette, setPalette] = useState(false);
   const [menu, setMenu] = useState(false);
   const toggleTheme = useTheme();

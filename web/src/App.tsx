@@ -24,6 +24,7 @@ import { People } from './pages/People';
 import { News } from './pages/News';
 import { OperationsPage } from './pages/Operations';
 import { AgentWidget } from './pages/AgentStudio';
+import { AppsPage } from './pages/Apps';
 
 function Legacy() {
   const hub = useHub();
@@ -61,6 +62,7 @@ export function App() {
             <Route path="/" element={<Home />} />
             <Route path="/work" element={<Work />} />
             <Route path="/work/:key/:tab?" element={<WorkItem />} />
+            <Route path="/apps" element={<AppsPage />} />
             <Route path="/quality/:view?" element={<Quality />} />
             <Route path="/environments/:page?" element={<Environments />} />
             <Route path="/system/:lens?" element={<SystemPage />} />

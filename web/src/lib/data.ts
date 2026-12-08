@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react';
+import type { Apps } from './apps';
 import type { SystemModel } from './system';
 import type { Operations } from '../pages/Operations';
 
@@ -181,7 +182,7 @@ export interface TestLatest {
   sessions: TestSession[];
 }
 
-export interface Hub { brand: Brand; manifest: Manifest; loop: Loop; system: SystemModel | null; operations: Operations | null }
+export interface Hub { brand: Brand; manifest: Manifest; loop: Loop; system: SystemModel | null; operations: Operations | null; apps: Apps | null }
 
 export const url = (path: string) => path.split('/').map(encodeURIComponent).join('/');
 
@@ -199,15 +200,17 @@ export async function getText(path: string): Promise<string> {
 
 export async function loadHub(): Promise<Hub> {
   // loop.json and system.json exist only in hubs fed from a workspace
-  const [brand, manifest, loop, system, operations] = await Promise.all([
+  const [brand, manifest, loop, system, operations, apps] = await Promise.all([
     getJson<Brand>('content/brand.json'),
     getJson<Manifest>('content/manifest.json'),
     getJson<Loop>('content/data/loop.json').catch((): Loop => ({ generated: '', workspace: '', specs: [] })),
     getJson<SystemModel>('content/data/system.json').catch(() => null),
     // operations.json exists only when the workspace has an operations-center/ (tools/sync_operations.py)
     getJson<Operations>('content/data/operations.json').then((o) => (Array.isArray(o?.processes) ? o : null), () => null),
+    // apps.json is hand-written by the hub's owners: the applications shown on /apps
+    getJson<Apps>('content/data/apps.json').then((a) => (Array.isArray(a?.apps) && a.apps.length ? a : null), () => null),
   ]);
-  return { brand, manifest, loop, system, operations };
+  return { brand, manifest, loop, system, operations, apps };
 }
 
 export const HubContext = createContext<Hub | null>(null);
