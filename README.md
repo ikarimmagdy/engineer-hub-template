@@ -13,7 +13,7 @@ titles starting by kind (Visual mode, diagrams inside sections), the Floorplan c
 per work item (System), and `usage/agent-runs/` for shared agent counts (Home). A workspace adopting the hub, or work
 written before these rules, runs `python3 tools/hub_check.py` and `/hub-review all` there to come in line.
 
-## Apps: a card per application (5.25.0)
+## Apps: a card per application (5.25.0, 5.25.1)
 
 - **Apps** in the top menu (`/apps`, after Work) when `content/data/apps.json` lists at least one application.
 - Each card: the app's screens in a strip that snaps one screen at a time (swipe, scroll, arrows, dots, the arrow
@@ -23,6 +23,7 @@ written before these rules, runs `python3 tools/hub_check.py` and `/hub-review a
   workItem, summary, description, stack, repos, deployments: [{env, cluster, url, status: live|down|not deployed|unknown,
   note}], devTesting: {status: passing|partial|failing|not started|unknown, summary, evidence}, shots: [{file, caption}]}]}`.
   Screenshots live in `content/apps/<slug>/`.
+- 5.25.1: `hub-update.sh` runs from a temporary copy, so replacing itself in the hub no longer breaks the run halfway.
 
 ## Where each component runs (5.24.0)
 

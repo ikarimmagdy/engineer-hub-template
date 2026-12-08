@@ -15,6 +15,12 @@
 # content/, assets/img/, README.md and project deploy scripts are never touched.
 # ============================================================
 set -euo pipefail
+# This script replaces itself in the hub; bash reads a script as it runs, so run from a copy.
+if [ -z "${HUB_UPDATE_COPY:-}" ]; then
+  tmp="$(mktemp "${TMPDIR:-/tmp}/hub-update.XXXXXX")"; cp "$0" "$tmp"
+  HUB_UPDATE_COPY="$tmp" exec bash "$tmp" "$@"
+fi
+trap 'rm -f "$HUB_UPDATE_COPY"' EXIT
 
 REPO="${HUB_TEMPLATE_REPO:-https://github.com/ikarimmagdy/engineer-hub-template.git}"
 REF="main"; DRY=0; HUB=""
