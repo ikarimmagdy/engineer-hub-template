@@ -13,6 +13,12 @@ titles starting by kind (Visual mode, diagrams inside sections), the Floorplan c
 per work item (System), and `usage/agent-runs/` for shared agent counts (Home). A workspace adopting the hub, or work
 written before these rules, runs `python3 tools/hub_check.py` and `/hub-review all` there to come in line.
 
+## Your own systems in the worked examples (5.26.0)
+
+- The Agents pages ship neutral examples. `content/data/examples.json` (`{"terms": {"<neutral phrase>": "<yours>"}}`)
+  swaps exact phrases for your own systems when the page renders (text and placeholders, longest phrase first),
+  so a hub can show its real services and tables without changing the engine.
+
 ## Apps: a card per application (5.25.0, 5.25.1)
 
 - **Apps** in the top menu (`/apps`, after Work) when `content/data/apps.json` lists at least one application.

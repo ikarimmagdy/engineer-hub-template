@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
+import { ExampleTerms } from '../components/ExampleTerms';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router';
 import { getJson, useAsync, useHub } from '../lib/data';
 import { startAgent, useLoopApi, useRuns } from '../lib/loop';
@@ -35,7 +36,7 @@ export function Agents() {
   if (view === 'build-mcp') return <Navigate to="/agents/mcp/what" replace />;
   if (!VIEWS.some(([v]) => v === view)) return <Navigate to="/agents" replace />;
   return (
-    <div>
+    <ExampleTerms>
       <PageHeader title="Agents" lede="The agent studio: launch a team agent to investigate, plan or propose a change, watch every step it takes, create agents for your team, and ask any module or the on-call agent." />
       <TabBar label="Agents" className="mb-6" tabs={VIEWS.map(([v, l]) => ({ to: `/agents/${v}`, label: l }))} />
       {view === 'team' && <TeamAgents />}
@@ -53,7 +54,7 @@ export function Agents() {
           <AgentsHow tab={sub!} />
         </WithSideNav>
       )}
-    </div>
+    </ExampleTerms>
   );
 }
 
